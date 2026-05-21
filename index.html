@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Urbanización Ataria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #2d6a4f;
+  --green-light: #40916c;
+  --green-pale: #d8f3dc;
+  --green-ultra: #f0faf2;
+  --amber: #b5640a;
+  --amber-pale: #fef3e2;
+  --red: #9b2226;
+  --red-pale: #fde8e8;
+  --purple: #6d28d9;
+  --purple-pale: #f5f3ff;
+  --gray-light: #f3f4f6;
+  --gray-border: #e5e7eb;
+  --text: #111827;
+  --text-muted: #6b7280;
+  --white: #ffffff;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: #f7f9f5; color: var(--text); min-height: 100vh; }
+
+/* OVERLAY DE CARGA */
+#loading-overlay {
+  position: fixed; inset: 0; background: var(--green);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 999; color: white; gap: 16px; transition: opacity 0.4s;
+}
+#loading-overlay.hidden { opacity: 0; pointer-events: none; }
+.spinner {
+  width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.3);
+  border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#loading-overlay p { font-size: 14px; opacity: 0.8; }
+
+/* BANNER FIREBASE */
+#firebase-banner {
+  background: #fff3cd; border-bottom: 1px solid #f5c842;
+  padding: 10px 16px; font-size: 13px; color: #856404;
+  display: none; align-items: flex-start; gap: 10px;
+}
+#firebase-banner.visible { display: flex; }
+#firebase-banner strong { display: block; margin-bottom: 4px; }
+#firebase-banner code {
+  background: rgba(0,0,0,0.07); padding: 1px 5px; border-radius: 4px;
+  font-size: 12px; font-family: monospace;
+}
+#firebase-banner ol { margin: 6px 0 0 16px; }
+#firebase-banner li { margin-bottom: 4px; }
+#banner-close { margin-left: auto; cursor: pointer; font-size: 18px; opacity: 0.6; flex-shrink: 0; }
+
+/* HEADER */
+.site-header {
+  background: var(--green); color: white;
+  padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 12px;
+}
+.site-header h1 { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; }
+.site-header p { font-size: 13px; opacity: 0.75; margin-top: 2px; }
+.header-icon {
+  width: 40px; height: 40px; background: rgba(255,255,255,0.15);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+
+/* NAV */
+nav {
+  background: var(--white); border-bottom: 1px solid var(--gray-border);
+  display: flex; overflow-x: auto; padding: 0 1rem;
+}
+.nav-btn {
+  padding: 0.875rem 1.25rem; border: none; background: transparent;
+  color: var(--text-muted); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 400; cursor: pointer; white-space: nowrap;
+  border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px;
+  transition: color 0.15s; margin-bottom: -1px;
+}
+.nav-btn.active { color: var(--green); border-bottom-color: var(--green); font-weight: 500; }
+.nav-btn svg { width: 16px; height: 16px; }
+
+/* MAIN */
+main { padding: 1.5rem; max-width: 780px; margin: 0 auto; }
+.section { display: none; }
+.section.active { display: block; }
+
+/* CARDS */
+.card {
+  background: var(--white); border: 1px solid var(--gray-border);
+  border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem;
+}
+.card-title {
+  font-size: 15px; font-weight: 500; margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 8px; color: var(--text);
+}
+.card-title svg { width: 18px; height: 18px; color: var(--green); flex-shrink: 0; }
+
+/* FORM */
+label.lbl { font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 5px; }
+select, input[type=date] {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--gray-border);
+  border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; color: var(--text); background: var(--white); margin-bottom: 14px; appearance: auto;
+}
+select:focus, input[type=date]:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+
+.turno-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.turno-btn {
+  padding: 14px 10px; border: 1.5px solid var(--gray-border);
+  border-radius: var(--radius-sm); background: var(--white);
+  cursor: pointer; font-family: 'DM Sans', sans-serif;
+  font-size: 13px; font-weight: 500; color: var(--text-muted);
+  display: flex; flex-direction: column; align-items: center; gap: 5px; transition: all 0.15s;
+}
+.turno-btn svg { width: 22px; height: 22px; }
+.turno-btn.selected { background: var(--green-ultra); border-color: var(--green-light); color: var(--green); }
+.turno-btn.ocupado { background: var(--red-pale); border-color: #fca5a5; color: var(--red); cursor: not-allowed; opacity: 0.85; }
+.turno-btn.ocupado small { font-size: 11px; font-weight: 400; }
+
+.btn-primary {
+  width: 100%; padding: 10px; background: var(--green); color: white;
+  border: none; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s;
+}
+.btn-primary:hover { background: var(--green-light); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.msg { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; display: none; }
+.msg.ok { background: var(--green-pale); color: var(--green); }
+.msg.err { background: var(--red-pale); color: var(--red); }
+
+/* LISTA */
+.reserva-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--gray-border);
+}
+.reserva-item:last-child { border-bottom: none; }
+.r-info strong { display: block; font-size: 14px; font-weight: 500; }
+.r-info span { font-size: 12px; color: var(--text-muted); }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+.badge-medio { background: var(--amber-pale); color: var(--amber); }
+.badge-noche { background: var(--purple-pale); color: var(--purple); }
+.btn-del {
+  padding: 5px 10px; background: var(--red-pale); color: var(--red);
+  border: none; border-radius: var(--radius-sm); font-size: 12px; cursor: pointer;
+  display: flex; align-items: center; gap: 4px; margin-left: 10px;
+}
+.empty { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 13px; }
+
+/* SYNC INDICATOR */
+.sync-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #9ca3af;
+  display: inline-block; margin-left: 6px; vertical-align: middle;
+}
+.sync-dot.online { background: var(--green-light); }
+.sync-dot.syncing { background: var(--amber); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* CALENDARIO */
+.cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.cal-nav button {
+  background: var(--gray-light); border: none; border-radius: var(--radius-sm);
+  padding: 6px 14px; cursor: pointer; font-size: 14px; color: var(--text);
+}
+.cal-nav h3 { font-size: 16px; font-weight: 500; text-transform: capitalize; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-dow { text-align: center; font-size: 11px; font-weight: 500; color: var(--text-muted); padding: 4px 0; text-transform: uppercase; }
+.cal-day {
+  aspect-ratio: 1; border-radius: var(--radius-sm);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 13px; cursor: pointer; border: 1px solid transparent;
+  transition: all 0.1s; min-height: 44px; background: var(--white);
+}
+.cal-day:hover:not(.empty-day) { border-color: var(--gray-border); }
+.cal-day.empty-day { background: transparent; cursor: default; }
+.cal-day.today { font-weight: 700; border-color: var(--green-light); }
+.cal-day.libre { background: var(--green-ultra); }
+.cal-day.medio-only { background: #fffbea; }
+.cal-day.noche-only { background: var(--purple-pale); }
+.cal-day.lleno { background: var(--red-pale); }
+.cal-day.selected-day { outline: 2px solid var(--green); outline-offset: 1px; }
+.cal-dots { display: flex; gap: 3px; margin-top: 3px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; }
+.dot-medio { background: var(--amber); }
+.dot-noche { background: var(--purple); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1rem; font-size: 12px; color: var(--text-muted); }
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-box { width: 14px; height: 14px; border-radius: 4px; }
+
+/* WEATHER */
+.weather-hero {
+  background: var(--green); border-radius: var(--radius); padding: 1.25rem;
+  color: white; display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;
+}
+.w-temp { font-size: 38px; font-family: 'DM Serif Display', serif; }
+.w-desc { font-size: 14px; opacity: 0.85; margin-top: 2px; }
+.w-detail { font-size: 12px; opacity: 0.65; margin-top: 4px; }
+.weather-icon-big { font-size: 48px; }
+.w7-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.w7-day { background: var(--white); border: 1px solid var(--gray-border); border-radius: var(--radius-sm); padding: 8px 4px; text-align: center; }
+.w7-name { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; }
+.w7-icon { font-size: 24px; margin: 6px 0; }
+.w7-max { font-size: 14px; font-weight: 500; }
+.w7-min { font-size: 12px; color: var(--text-muted); }
+
+/* NORMAS */
+.norma-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+.ntab {
+  padding: 6px 14px; border: 1px solid var(--gray-border); border-radius: 20px;
+  background: var(--white); font-family: 'DM Sans', sans-serif;
+  font-size: 13px; cursor: pointer; color: var(--text-muted); transition: all 0.15s;
+}
+.ntab.active { background: var(--green); border-color: var(--green); color: white; font-weight: 500; }
+.norma-panel { display: none; }
+.norma-panel.active { display: block; }
+.norma-section { margin-bottom: 1rem; }
+.norma-section h4 { font-size: 13px; font-weight: 500; color: var(--green); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.norma-section ul { list-style: none; padding-left: 4px; }
+.norma-section li { font-size: 14px; color: var(--text-muted); padding: 4px 0 4px 16px; position: relative; line-height: 1.5; }
+.norma-section li::before { content: "–"; position: absolute; left: 0; color: var(--green-light); }
+.alert-box {
+  background: var(--amber-pale); border-left: 3px solid var(--amber);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 10px 12px; font-size: 13px; color: var(--amber); margin-top: 12px;
+}
+
+@media (max-width: 500px) {
+  .w7-grid { grid-template-columns: repeat(4, 1fr); }
+  .turno-row { grid-template-columns: 1fr; }
+  main { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- OVERLAY CARGA -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <p>Conectando con Firebase...</p>
+</div>
+
+<!-- BANNER CONFIGURACIÓN FIREBASE -->
+<div id="firebase-banner">
+  <div style="flex:1">
+    <strong>⚙️ Configura Firebase para activar las reservas en tiempo real</strong>
+    Edita este archivo HTML y reemplaza los valores de <code>firebaseConfig</code> (línea ~330) con los de tu proyecto:<br>
+    <ol>
+      <li>Ve a <strong>console.firebase.google.com</strong> → Crear proyecto (gratis)</li>
+      <li>Añade una app web → copia el objeto <code>firebaseConfig</code></li>
+      <li>Ve a <strong>Realtime Database</strong> → Crear base de datos → Modo de prueba</li>
+      <li>Pega tu config en este archivo y compártelo con los vecinos</li>
+    </ol>
+    Mientras tanto, las reservas se guardan solo en este navegador (modo local).
+  </div>
+  <span id="banner-close" onclick="document.getElementById('firebase-banner').classList.remove('visible')">✕</span>
+</div>
+
+<header class="site-header">
+  <div class="header-icon">🏡</div>
+  <div>
+    <h1>Urbanización Ataria</h1>
+    <p>Gestión de instalaciones · 15 villas <span class="sync-dot" id="sync-dot"></span></p>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="showSection('bbq',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M8 6c0 2.2 1.8 4 4 4s4-1.8 4-4"/><path d="M4 14h16M6 14v4a2 2 0 002 2h8a2 2 0 002-2v-4"/></svg>
+    Barbacoa
+  </button>
+  <button class="nav-btn" onclick="showSection('calendario',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    Calendario
+  </button>
+  <button class="nav-btn" onclick="showSection('tiempo',this); loadWeather()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/><circle cx="12" cy="12" r="4"/></svg>
+    Tiempo
+  </button>
+  <button class="nav-btn" onclick="showSection('normas',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+    Normas
+  </button>
+</nav>
+
+<main>
+
+<!-- BBQ -->
+<div id="sec-bbq" class="section active">
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M8 6c0 2.2 1.8 4 4 4s4-1.8 4-4"/><path d="M4 14h16M6 14v4a2 2 0 002 2h8a2 2 0 002-2v-4"/></svg>
+      Nueva reserva de barbacoa
+    </div>
+    <label class="lbl">Tu villa</label>
+    <select id="vecino">
+      <option value="">— Selecciona tu villa —</option>
+      <option>Ataria 1</option><option>Ataria 2</option><option>Ataria 3</option>
+      <option>Ataria 4</option><option>Ataria 5</option><option>Ataria 6</option>
+      <option>Ataria 7</option><option>Ataria 8</option><option>Ataria 9</option>
+      <option>Ataria 10</option><option>Ataria 11</option><option>Ataria 12</option>
+      <option>Ataria 13</option><option>Ataria 14</option><option>Ataria 15</option>
+    </select>
+    <label class="lbl">Fecha</label>
+    <input type="date" id="fecha">
+    <label class="lbl">Turno</label>
+    <div class="turno-row">
+      <button class="turno-btn" id="btn-medio" onclick="selectTurno('mediodia')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        Mediodía
+      </button>
+      <button class="turno-btn" id="btn-noche" onclick="selectTurno('noche')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        Noche
+      </button>
+    </div>
+    <button class="btn-primary" id="btn-reservar" onclick="reservar()">Confirmar reserva</button>
+    <div class="msg" id="msg-res"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      Reservas confirmadas
+    </div>
+    <div id="lista-reservas"><div class="empty">Sin reservas todavía</div></div>
+  </div>
+</div>
+
+<!-- CALENDARIO -->
+<div id="sec-calendario" class="section">
+  <div class="card">
+    <div class="cal-nav">
+      <button onclick="prevMes()">&#8592;</button>
+      <h3 id="cal-titulo"></h3>
+      <button onclick="nextMes()">&#8594;</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-legend">
+      <div class="legend-item"><div class="legend-box" style="background:#f0faf2;border:1px solid #40916c"></div> Libre</div>
+      <div class="legend-item"><div class="legend-box" style="background:#fffbea;border:1px solid #e9c46a"></div> Solo mediodía ocupado</div>
+      <div class="legend-item"><div class="legend-box" style="background:#f5f3ff;border:1px solid #a78bfa"></div> Solo noche ocupada</div>
+      <div class="legend-item"><div class="legend-box" style="background:#fde8e8;border:1px solid #fca5a5"></div> Completo</div>
+    </div>
+  </div>
+  <div class="card" id="cal-detalle" style="display:none">
+    <div class="card-title" id="cal-detalle-titulo"></div>
+    <div id="cal-detalle-body"></div>
+  </div>
+</div>
+
+<!-- TIEMPO -->
+<div id="sec-tiempo" class="section">
+  <div class="weather-hero">
+    <div class="weather-icon-big" id="w-icon">⏳</div>
+    <div>
+      <div class="w-temp" id="w-temp">—</div>
+      <div class="w-desc" id="w-desc">Cargando...</div>
+      <div class="w-detail" id="w-detail"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      Próximos 7 días · Donostia / San Sebastián
+    </div>
+    <div class="w7-grid" id="w7-grid"><div class="empty" style="grid-column:1/-1">Cargando...</div></div>
+  </div>
+</div>
+
+<!-- NORMAS -->
+<div id="sec-normas" class="section">
+  <div class="norma-tabs">
+    <button class="ntab active" onclick="showNorma('tenis',this)">🎾 Tenis</button>
+    <button class="ntab" onclick="showNorma('fronton',this)">🏀 Frontón</button>
+    <button class="ntab" onclick="showNorma('piscina',this)">🏊 Piscina</button>
+    <button class="ntab" onclick="showNorma('bbqn',this)">🔥 Barbacoa</button>
+    <button class="ntab" onclick="showNorma('general',this)">📋 General</button>
+  </div>
+  <div id="norma-tenis" class="norma-panel active">
+    <div class="card">
+      <div class="norma-section">
+        <h4>Normas de uso</h4>
+        <ul>
+          <li>Solo calzado deportivo</li>
+          <li>Uso exclusivo para jugar al tenis o baloncesto</li>
+          <li>No está permitido jugar a fútbol, patines ni bicicletas</li>
+        </ul>
+      </div>
+      <div class="norma-section">
+        <h4>Horario</h4>
+        <ul>
+          <li>Invierno: hasta las 22 h</li>
+          <li>Verano: hasta las 23 h</li>
+          <li>Uso de focos: solicitar las fichas al portero · 6 €/h</li>
+        </ul>
+      </div>
+      <div class="alert-box">⚠️ Uso obligatorio siempre acompañado de un copropietario.</div>
+    </div>
+  </div>
+  <div id="norma-fronton" class="norma-panel">
+    <div class="card">
+      <div class="norma-section">
+        <h4>Normas de uso</h4>
+        <ul><li>Los niños podrán utilizar balones, bicicletas y patines supervisados por un adulto</li></ul>
+      </div>
+      <div class="norma-section">
+        <h4>Horario</h4>
+        <ul>
+          <li>Invierno: hasta las 22 h</li>
+          <li>Verano: hasta las 23 h</li>
+          <li>Uso de focos: solicitar las fichas al portero · 3 €/h</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div id="norma-piscina" class="norma-panel">
+    <div class="card">
+      <div class="norma-section">
+        <h4>Normas de uso</h4>
+        <ul>
+          <li>En caso de ocupación total, cada villa tiene reservadas dos hamacas</li>
+          <li>Una vez utilizadas, dejarlas apiladas en su sitio</li>
+          <li>Si hay personas mayores nadando, procurar que los niños no molesten</li>
+        </ul>
+      </div>
+      <div class="norma-section">
+        <h4>Accesibilidad</h4>
+        <ul><li>Dejar libre el acceso a la entrada de la piscina y la rampa de la villa nº 15</li></ul>
+      </div>
+    </div>
+  </div>
+  <div id="norma-bbqn" class="norma-panel">
+    <div class="card">
+      <div class="norma-section">
+        <h4>Normas de uso</h4>
+        <ul>
+          <li>Reservar con antelación comunicando al portero fecha, hora y número de mesas</li>
+          <li>A partir de las 24 h, respetar el descanso de los vecinos con el menor ruido posible</li>
+          <li>Limpiar la barbacoa una vez utilizada</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div id="norma-general" class="norma-panel">
+    <div class="card">
+      <div class="norma-section">
+        <h4>Mascotas</h4>
+        <ul><li>Obligación de recoger las heces de los animales</li></ul>
+      </div>
+      <div class="norma-section">
+        <h4>Minusválidos</h4>
+        <ul><li>Dejar libre el acceso a la piscina y la rampa de la villa nº 15</li></ul>
+      </div>
+      <div class="norma-section">
+        <h4>Norma general</h4>
+        <ul><li>Prohibido el uso de las instalaciones sin la compañía de un copropietario</li></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- FIREBASE SDK -->
+<script type="module">
+// ════════════════════════════════════════════════════════
+//  ▼▼▼  PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE  ▼▼▼
+// ════════════════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyD5KcC3IO9p7Cf9ld_i9355D8iyMJFGiwU",
+  authDomain: "ataria-fb5f1.firebaseapp.com",
+  databaseURL: "https://ataria-fb5f1-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ataria-fb5f1",
+  storageBucket: "ataria-fb5f1.firebasestorage.app",
+  messagingSenderId: "38857262633",
+  appId: "1:38857262633:web:54641c63f744a8f49efe38"
+};
+// ════════════════════════════════════════════════════════
+
+import { initializeApp }    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, push, remove, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const CONFIGURED = firebaseConfig.apiKey !== "TU_API_KEY";
+let db = null, reservasRef = null;
+
+// ── ESTADO LOCAL ─────────────────────────────────────────
+let reservas = [];
+let turnoSel = null;
+const STORAGE_KEY = 'ataria_reservas_local';
+const syncDot = document.getElementById('sync-dot');
+
+function setSyncState(state) {
+  syncDot.className = 'sync-dot ' + state;
+}
+
+// ── DATOS ────────────────────────────────────────────────
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e) { return []; }
+}
+function saveLocal(arr) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch(e) {}
+}
+
+function setReservas(arr) {
+  reservas = arr.sort((a,b) => a.fecha.localeCompare(b.fecha));
+  saveLocal(reservas);
+  renderLista();
+  renderCal();
+  updateTurnos();
+}
+
+// ── FIREBASE INIT ────────────────────────────────────────
+function initFirebase() {
+  try {
+    const app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+    reservasRef = ref(db, 'reservas');
+    setSyncState('syncing');
+    onValue(reservasRef, (snapshot) => {
+      const data = snapshot.val() || {};
+      const arr = Object.entries(data).map(([id, v]) => ({ ...v, id }));
+      setReservas(arr);
+      setSyncState('online');
+      hideOverlay();
+    }, (err) => {
+      console.error('Firebase error:', err);
+      fallbackLocal();
+    });
+  } catch(e) {
+    console.error('Firebase init error:', e);
+    fallbackLocal();
+  }
+}
+
+function fallbackLocal() {
+  setSyncState('');
+  document.getElementById('firebase-banner').classList.add('visible');
+  setReservas(loadLocal());
+  hideOverlay();
+}
+
+function hideOverlay() {
+  const ov = document.getElementById('loading-overlay');
+  ov.classList.add('hidden');
+  setTimeout(() => ov.style.display = 'none', 400);
+}
+
+// ── RESERVAR ─────────────────────────────────────────────
+const todayStr = new Date().toISOString().split('T')[0];
+document.getElementById('fecha').value = todayStr;
+document.getElementById('fecha').min  = todayStr;
+document.getElementById('fecha').addEventListener('change', () => { turnoSel = null; updateTurnos(); });
+
+function selectTurno(t) {
+  const fecha = document.getElementById('fecha').value;
+  if (reservas.some(r => r.fecha === fecha && r.turno === t)) return;
+  turnoSel = turnoSel === t ? null : t;
+  updateTurnos();
+}
+window.selectTurno = selectTurno;
+
+function updateTurnos() {
+  const fecha = document.getElementById('fecha').value;
+  [['mediodia','btn-medio','Mediodía'],['noche','btn-noche','Noche']].forEach(([t, btnId, label]) => {
+    const btn = document.getElementById(btnId);
+    const res = reservas.find(r => r.fecha === fecha && r.turno === t);
+    const iconMedio = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+    const iconNoche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>';
+    const icon = t === 'mediodia' ? iconMedio : iconNoche;
+    btn.className = 'turno-btn';
+    if (res) {
+      btn.classList.add('ocupado');
+      btn.innerHTML = icon + label + '<small>' + res.vecino + '</small>';
+    } else {
+      btn.innerHTML = icon + label;
+      if (turnoSel === t) btn.classList.add('selected');
+    }
+  });
+}
+
+async function reservar() {
+  const vecino = document.getElementById('vecino').value;
+  const fecha  = document.getElementById('fecha').value;
+  const msg    = document.getElementById('msg-res');
+  if (!vecino)   { showMsg(msg,'err','Selecciona tu villa.'); return; }
+  if (!fecha)    { showMsg(msg,'err','Selecciona una fecha.'); return; }
+  if (!turnoSel) { showMsg(msg,'err','Selecciona un turno (mediodía o noche).'); return; }
+  if (reservas.some(r => r.fecha === fecha && r.turno === turnoSel)) {
+    showMsg(msg,'err','Ese turno ya está reservado.'); return;
+  }
+  const btn = document.getElementById('btn-reservar');
+  btn.disabled = true;
+  const entry = { vecino, fecha, turno: turnoSel, ts: Date.now() };
+  if (db && reservasRef) {
+    setSyncState('syncing');
+    try {
+      await push(reservasRef, entry);
+      setSyncState('online');
+    } catch(e) {
+      setSyncState('');
+      showMsg(msg,'err','Error al guardar. Comprueba tu conexión.'); btn.disabled = false; return;
+    }
+  } else {
+    entry.id = 'local_' + Date.now();
+    setReservas([...reservas, entry]);
+  }
+  turnoSel = null;
+  updateTurnos();
+  showMsg(msg,'ok','¡Reserva confirmada para ' + vecino + '!');
+  document.getElementById('vecino').value = '';
+  btn.disabled = false;
+}
+window.reservar = reservar;
+
+async function cancelar(id) {
+  if (!confirm('¿Cancelar esta reserva?')) return;
+  if (db && !id.startsWith('local_')) {
+    setSyncState('syncing');
+    try {
+      await remove(ref(db, 'reservas/' + id));
+      setSyncState('online');
+    } catch(e) { setSyncState(''); alert('Error al cancelar.'); }
+  } else {
+    setReservas(reservas.filter(r => r.id !== id));
+  }
+}
+window.cancelar = cancelar;
+
+// ── RENDER LISTA ─────────────────────────────────────────
+const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const diasSem = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const diasFull = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+function renderLista() {
+  const el = document.getElementById('lista-reservas');
+  if (!reservas.length) { el.innerHTML = '<div class="empty">Sin reservas todavía</div>'; return; }
+  el.innerHTML = reservas.map(r => {
+    const d = new Date(r.fecha + 'T12:00:00');
+    const label = d.getDate() + ' de ' + meses[d.getMonth()] + ' (' + diasSem[d.getDay()] + ')';
+    const badge = r.turno === 'mediodia'
+      ? '<span class="badge badge-medio">☀️ Mediodía</span>'
+      : '<span class="badge badge-noche">🌙 Noche</span>';
+    return '<div class="reserva-item">'
+      + '<div class="r-info"><strong>' + r.vecino + '</strong><span>' + label + '</span></div>'
+      + '<div style="display:flex;align-items:center;gap:8px">' + badge
+      + '<button class="btn-del" onclick="cancelar(\'' + r.id + '\')">✕ Cancelar</button></div>'
+      + '</div>';
+  }).join('');
+}
+
+// ── CALENDARIO ───────────────────────────────────────────
+const mesesCap = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const dows = ['L','M','X','J','V','S','D'];
+let calYear  = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+
+function prevMes() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCal(); }
+function nextMes() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCal(); }
+window.prevMes = prevMes;
+window.nextMes = nextMes;
+
+function renderCal() {
+  document.getElementById('cal-titulo').textContent = mesesCap[calMonth] + ' ' + calYear;
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = dows.map(d => '<div class="cal-dow">' + d + '</div>').join('');
+  const firstDay  = new Date(calYear, calMonth, 1).getDay();
+  const offset    = (firstDay + 6) % 7;
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = new Date();
+
+  for (let i = 0; i < offset; i++) grid.innerHTML += '<div class="cal-day empty-day"></div>';
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr  = calYear + '-' + String(calMonth+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    const hasMedio = reservas.some(r => r.fecha === dateStr && r.turno === 'mediodia');
+    const hasNoche = reservas.some(r => r.fecha === dateStr && r.turno === 'noche');
+    const isToday  = today.getFullYear()===calYear && today.getMonth()===calMonth && today.getDate()===d;
+    let cls = 'cal-day';
+    if (hasMedio && hasNoche) cls += ' lleno';
+    else if (hasMedio) cls += ' medio-only';
+    else if (hasNoche) cls += ' noche-only';
+    else cls += ' libre';
+    if (isToday) cls += ' today';
+    let dots = '';
+    if (hasMedio) dots += '<div class="dot dot-medio"></div>';
+    if (hasNoche) dots += '<div class="dot dot-noche"></div>';
+    grid.innerHTML += '<div class="' + cls + '" data-date="' + dateStr + '" data-d="' + d + '" onclick="showDayDetail(this)">'
+      + d + (dots ? '<div class="cal-dots">' + dots + '</div>' : '') + '</div>';
+  }
+  document.getElementById('cal-detalle').style.display = 'none';
+}
+
+function showDayDetail(el) {
+  const dateStr = el.dataset.date;
+  const d = el.dataset.d;
+  const dt = new Date(dateStr + 'T12:00:00');
+  document.getElementById('cal-detalle-titulo').innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:18px;height:18px;color:var(--green)"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> '
+    + diasFull[dt.getDay()] + ' ' + d + ' de ' + meses[dt.getMonth()];
+  const hasMedio = reservas.find(r => r.fecha === dateStr && r.turno === 'mediodia');
+  const hasNoche = reservas.find(r => r.fecha === dateStr && r.turno === 'noche');
+  const slot = (emoji, label, res, color, pale) =>
+    res
+      ? '<div style="flex:1;padding:12px;background:' + pale + ';border-radius:8px;font-size:13px"><div style="font-weight:500;color:' + color + '">' + emoji + ' ' + label + '</div><div style="color:var(--text-muted);margin-top:4px">' + res.vecino + '</div></div>'
+      : '<div style="flex:1;padding:12px;background:var(--green-ultra);border-radius:8px;font-size:13px;text-align:center;color:var(--green)">' + emoji + ' ' + label + '<br><span style="font-size:12px">Libre</span></div>';
+  document.getElementById('cal-detalle-body').innerHTML =
+    '<div style="display:flex;gap:10px">'
+    + slot('☀️','Mediodía', hasMedio, 'var(--amber)',  'var(--amber-pale)')
+    + slot('🌙','Noche',    hasNoche, 'var(--purple)', 'var(--purple-pale)')
+    + '</div>';
+  document.getElementById('cal-detalle').style.display = 'block';
+  document.querySelectorAll('.cal-day').forEach(c => c.classList.remove('selected-day'));
+  el.classList.add('selected-day');
+}
+window.showDayDetail = showDayDetail;
+
+// ── NAV ──────────────────────────────────────────────────
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'calendario') renderCal();
+}
+window.showSection = showSection;
+
+// ── NORMAS ───────────────────────────────────────────────
+function showNorma(id, btn) {
+  document.querySelectorAll('.norma-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(t => t.classList.remove('active'));
+  document.getElementById('norma-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+window.showNorma = showNorma;
+
+// ── TIEMPO (Donostia / San Sebastián) ────────────────────
+const LAT = 43.3183, LON = -1.9812;
+let weatherLoaded = false;
+const wmoIcon = c => {
+  if (c===0) return '☀️'; if (c<=2) return '⛅'; if (c<=3) return '☁️';
+  if (c<=48) return '🌫️'; if (c<=57) return '🌦️'; if (c<=67) return '🌧️';
+  if (c<=77) return '❄️'; if (c<=82) return '🌦️'; return '⛈️';
+};
+const wmoDesc = c => {
+  if (c===0) return 'Despejado'; if (c<=2) return 'Parcialmente nublado'; if (c<=3) return 'Nublado';
+  if (c<=48) return 'Niebla'; if (c<=57) return 'Llovizna'; if (c<=67) return 'Lluvia';
+  if (c<=77) return 'Nieve'; if (c<=82) return 'Chubascos'; return 'Tormenta';
+};
+
+async function loadWeather() {
+  if (weatherLoaded) return;
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON
+      + '&daily=weathercode,temperature_2m_max,temperature_2m_min&current_weather=true&timezone=Europe%2FMadrid&forecast_days=7';
+    const r = await fetch(url);
+    const d = await r.json();
+    const cw = d.current_weather;
+    document.getElementById('w-icon').textContent = wmoIcon(cw.weathercode);
+    document.getElementById('w-temp').textContent = Math.round(cw.temperature) + '°C';
+    document.getElementById('w-desc').textContent = wmoDesc(cw.weathercode);
+    document.getElementById('w-detail').textContent = 'Viento ' + Math.round(cw.windspeed) + ' km/h · Donostia-San Sebastián';
+    document.getElementById('w7-grid').innerHTML = d.daily.time.map((t, i) => {
+      const dd = new Date(t + 'T12:00:00');
+      const name = i === 0 ? 'Hoy' : diasSem[dd.getDay()];
+      return '<div class="w7-day"><div class="w7-name">' + name + '</div>'
+        + '<div class="w7-icon">' + wmoIcon(d.daily.weathercode[i]) + '</div>'
+        + '<div class="w7-max">' + Math.round(d.daily.temperature_2m_max[i]) + '°</div>'
+        + '<div class="w7-min">' + Math.round(d.daily.temperature_2m_min[i]) + '°</div></div>';
+    }).join('');
+    weatherLoaded = true;
+  } catch(e) {
+    document.getElementById('w-desc').textContent = 'No se pudo cargar el tiempo.';
+    document.getElementById('w7-grid').innerHTML = '';
+  }
+}
+window.loadWeather = loadWeather;
+
+// ── UTILS ─────────────────────────────────────────────────
+function showMsg(el, type, txt) {
+  el.className = 'msg ' + type;
+  el.textContent = txt;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3500);
+}
+
+// ── ARRANQUE ─────────────────────────────────────────────
+if (CONFIGURED) {
+  initFirebase();
+} else {
+  fallbackLocal();
+}
+updateTurnos();
+renderCal();
+
+</script>
+</body>
+</html>
